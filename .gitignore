@@ -34,3 +34,5 @@ tests/residue/bin/
 tests/residue/obj/
 tests/residue/alire/
 tests/residue/config/
+tests/diff_fuzz_bssl/bin/
+tests/diff_fuzz_bssl/obj/

@@ -2,6 +2,7 @@
 --  taint) and dudect (Welch's t-test on rdtsc). Ada + C; the C side
 --  wraps the Valgrind client requests.
 
+with "config/sparkmlkem_timing_config.gpr";
 with "../../sparkmlkem.gpr";
 
 project Timing is
@@ -10,21 +11,33 @@ project Timing is
    for Exec_Dir use "bin";
    for Languages use ("Ada", "C");
    for Source_Dirs use (".");
-   for Main use ("ct_negative_control.adb",
-                 "ct_keygen.adb",
-                 "ct_encaps.adb",
-                 "ct_decaps.adb",
-                 "ct_decaps_reject.adb",
-                 "dudect_negative_control.adb",
-                 "dudect_keygen.adb",
-                 "dudect_encaps.adb",
-                 "dudect_decaps_keys.adb",
-                 "dudect_decaps_reject.adb");
+
+   Ct_Mains := ("ct_negative_control.adb",
+                "ct_keygen.adb",
+                "ct_encaps.adb",
+                "ct_decaps.adb",
+                "ct_decaps_reject.adb");
+
+   Dudect_Mains := ("dudect_negative_control.adb",
+                    "dudect_keygen.adb",
+                    "dudect_encaps.adb",
+                    "dudect_decaps_keys.adb",
+                    "dudect_decaps_reject.adb");
+
+   Arch_Switches := ();
+   case Sparkmlkem_Timing_Config.Alire_Host_Arch is
+      when "x86_64" =>
+         for Main use Ct_Mains & Dudect_Mains;
+         Arch_Switches := ("-march=x86-64-v2");
+      when others =>
+         for Main use Ct_Mains;
+         Arch_Switches := ();
+   end case;
 
    package Compiler is
       for Default_Switches ("Ada") use
-        ("-O2", "-g", "-gnatp", "-gnat2022", "-march=x86-64-v2");
+        ("-O2", "-g", "-gnatp", "-gnat2022") & Arch_Switches;
       for Default_Switches ("C") use
-        ("-O2", "-g", "-march=x86-64-v2");
+        ("-O2", "-g") & Arch_Switches;
    end Compiler;
 end Timing;

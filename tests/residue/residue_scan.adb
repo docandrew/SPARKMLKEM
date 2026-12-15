@@ -32,7 +32,7 @@ with MLKEM.ML_KEM_768;           use MLKEM.ML_KEM_768;
 
 procedure Residue_Scan is
    Scan_Bytes : constant := 262_144;   --  256 KB below the harness
-   Skip       : constant := 512;       --  the scan's own frame
+   Skip       : constant := 2048;      --  Run + Scan frames (~1.2 KB); Deep's 4 KB spacer sits below this
    Window     : constant := 8;         --  one 64-bit word: catches lone spills
    Paint_Byte : constant Byte := 16#A5#;
    Total_Hits : Natural := 0;   --  primitives only, the control excluded
@@ -182,7 +182,15 @@ procedure Residue_Scan is
       MLKEM_Encaps (Key.EK, M, SS, C);
       return Byte_Seq (SS);
    end Encaps_SS;
+   function Encaps_CT return Byte_Seq is
+      SS_Tmp : Bytes_32;
+      C_Tmp  : Ciphertext;
+   begin
+      MLKEM_Encaps (Key.EK, M, SS_Tmp, C_Tmp);
+      return Byte_Seq (C_Tmp);
+   end Encaps_CT;
    SS   : aliased constant Byte_Seq := Encaps_SS;     --  the shared secret both sides derive
+   CT_N : aliased constant Byte_Seq := Encaps_CT;     --  the ciphertext (= c' in decaps)
    CT   : Ciphertext;                                 --  encaps case output, decaps case input
    SS_E : Bytes_32;                                   --  encaps case output
    SS_D : Bytes_32;                                   --  decaps case output
@@ -219,8 +227,8 @@ begin
         Is_Control => True);
    Run ("ML-KEM-768 keygen ", Case_KeyGen'Access, (D_N'Access, Z_N'Access, DK_PKE'Access), "1=d 2=z 3=dk_pke");
    Run ("ML-KEM-768 encaps ", Case_Encaps'Access, (M_N'Access, SS'Access), "1=m (coins) 2=shared secret");
-   Run ("ML-KEM-768 decaps ", Case_Decaps'Access, (DK_PKE'Access, Z_N'Access, M_N'Access, SS'Access),
-        "1=dk_pke 2=z 3=m' 4=shared secret");
+   Run ("ML-KEM-768 decaps ", Case_Decaps'Access, (DK_PKE'Access, Z_N'Access, M_N'Access, SS'Access, CT_N'Access),
+        "1=dk_pke 2=z 3=m' 4=shared secret 5=re-encrypted c'");
    Put_Line ("=== residue fragments in the primitives:" & Total_Hits'Image
              & "; control found" & Ctl_Found'Image & " of" & Ctl_Want'Image
              & "  (decaps agrees:" & Boolean'Image (SS_D = SS_E and then Byte_Seq (SS_E) = SS)
